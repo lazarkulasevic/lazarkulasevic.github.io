@@ -15,3 +15,7 @@ ROADMAP.md
 # Generated files
 docs/public/search-index.json
 docs/public/knowledge-base.json
+
+# Claude workspace (design concepts, previews, scratch) — local only
+.claude/
+Claude outputs/
