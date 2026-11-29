@@ -31,7 +31,7 @@
     "@fontsource-variable/space-grotesk": "^5.2.0",
     "@shikijs/transformers": "^4.0.2",
     "astro": "^7.4.13",
-    "js-yaml": "^4.1.1",
+    "js-yaml": "^5.5.0",
     "marked": "^17.0.1",
     "remark-emoji": "^5.0.2",
     "vue": "^3.5.12"
