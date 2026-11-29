@@ -1,0 +1,264 @@
+---
+import { render } from 'astro:content'
+import Base from '../../layouts/Base.astro'
+import Comments from '../../components/Comments.astro'
+import { getPosts, postUrl, shortDate, readingTime, tagSlug, type Post } from '../../lib/posts'
+
+export async function getStaticPaths() {
+  const posts = await getPosts()
+  return posts.map((post, i) => ({
+    params: { slug: post.id },
+    props: { post, newer: posts[i - 1], older: posts[i + 1] }
+  }))
+}
+
+interface Props {
+  post: Post
+  newer?: Post
+  older?: Post
+}
+const { post, newer, older } = Astro.props
+const { Content, headings } = await render(post)
+const toc = headings.filter((h) => h.depth === 2)
+const { title, description, image, publishedOn, updatedOn, tags } = post.data
+---
+
+<Base title={title} description={description} image={image} type="article" publishedTime={publishedOn}>
+  <div class="progress" aria-hidden="true"></div>
+
+  <article class="wrap post" data-pagefind-body>
+    <header class="head">
+      <a href="/blog/" class="mono back">← deploy log</a>
+      <h1 class="title" data-pagefind-meta="title">{title}</h1>
+      <div class="meta mono">
+        <span><span class="dot" aria-hidden="true"></span> deployed <time datetime={publishedOn.toISOString()}>{shortDate(publishedOn)}</time></span>
+        {updatedOn && <span>· patched <time datetime={updatedOn.toISOString()}>{shortDate(updatedOn)}</time></span>}
+        <span>· {readingTime(post.body)} min read</span>
+      </div>
+      {
+        tags.length > 0 && (
+          <ul class="tags">
+            {tags.map((t) => (
+              <li>
+                <a class="chip" href={`/blog/?tag=${tagSlug(t)}`}>
+                  {t.toLowerCase()}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </header>
+
+    {image && <img class="cover" src={image} alt="" width="1200" height="675" loading="eager" />}
+
+    <div class="body">
+      {
+        toc.length > 2 && (
+          <nav class="toc" aria-label="On this page">
+            <p class="mono toc-title">on this page</p>
+            <ol>
+              {toc.map((h) => (
+                <li>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )
+      }
+      <div class="prose">
+        <Content />
+      </div>
+    </div>
+
+    <nav class="pager" aria-label="More posts" data-pagefind-ignore>
+      {
+        older ? (
+          <a href={postUrl(older)} class="pager-link">
+            <span class="mono muted">← previous deploy</span>
+            <span class="pager-title">{older.data.title}</span>
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        newer && (
+          <a href={postUrl(newer)} class="pager-link next">
+            <span class="mono muted">next deploy →</span>
+            <span class="pager-title">{newer.data.title}</span>
+          </a>
+        )
+      }
+    </nav>
+
+    <section class="comments" aria-label="Comments" data-pagefind-ignore>
+      <Comments />
+    </section>
+  </article>
+</Base>
+
+<style>
+  .progress {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    height: 3px;
+    background: var(--green);
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+  @supports (animation-timeline: scroll()) {
+    .progress {
+      animation: progress linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+  @keyframes progress {
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  .post {
+    --measure: 740px;
+    padding-top: clamp(40px, 6vw, 72px);
+  }
+  .head {
+    max-width: 900px;
+  }
+  .back {
+    font-size: 14px;
+  }
+  .title {
+    margin: 20px 0 0;
+    font: 600 clamp(36px, 5.5vw, 64px) / 1.04 var(--font-display);
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-top: 22px;
+    font-size: 13px;
+    color: var(--text-3);
+  }
+  .meta .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 4px;
+  }
+  .tags {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tags .chip:hover {
+    border-color: var(--green);
+    color: var(--green);
+  }
+  .cover {
+    display: block;
+    width: 100%;
+    max-height: 540px;
+    object-fit: cover;
+    margin-top: 36px;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+  }
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, var(--measure));
+    justify-content: center;
+    gap: 56px;
+    margin-top: 48px;
+  }
+  .toc {
+    display: none;
+  }
+  @media (min-width: 1180px) {
+    .body:has(.toc) {
+      grid-template-columns: 220px minmax(0, var(--measure));
+      justify-content: start;
+    }
+    .toc {
+      display: block;
+      position: sticky;
+      top: 100px;
+      align-self: start;
+      font-size: 14px;
+    }
+  }
+  .toc-title {
+    margin: 0 0 10px;
+    font-size: 12px;
+    color: var(--text-3);
+  }
+  .toc ol {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 14px;
+    border-left: 1px solid var(--line-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .toc a {
+    color: var(--text-3);
+    line-height: 1.4;
+    display: block;
+  }
+  .toc a:hover {
+    color: var(--green);
+  }
+
+  .pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    max-width: 900px;
+    margin: 72px auto 0;
+  }
+  .pager-link {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px 22px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--bg-raised);
+    color: var(--text);
+    font-size: 13px;
+  }
+  .pager-link:hover {
+    border-color: var(--green);
+    color: var(--text);
+  }
+  .next {
+    text-align: right;
+    grid-column: 2;
+  }
+  .pager-title {
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .comments {
+    max-width: 900px;
+    margin: 56px auto 0;
+  }
+  @media (max-width: 640px) {
+    .pager {
+      grid-template-columns: 1fr;
+    }
+    .next {
+      grid-column: auto;
+    }
+  }
+</style>

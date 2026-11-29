@@ -1,0 +1,60 @@
+---
+import { profile } from '../lib/profile'
+---
+
+<footer class="footer">
+  <div class="wrap row">
+    <span><span class="ok">✓</span> All checks passed. Amen.</span>
+    <nav aria-label="Footer" class="links">
+      <a href={profile.contact.linkedin}>linkedin</a>
+      <a href={profile.contact.github}>github</a>
+      <a href="/rss.xml">rss</a>
+      <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+  <p class="wrap machines">
+    Crawlers &amp; AI agents: profile at <a href="/llms.txt">/llms.txt</a> · full brief at{" "}
+    <a href="/llms-full.txt">/llms-full.txt</a> · JSON at <a href="/knowledge-base.json">/knowledge-base.json</a>
+  </p>
+</footer>
+
+<style>
+  .footer {
+    margin-top: 40px;
+    border-top: 1px solid var(--line);
+    padding-block: 28px 32px;
+    font: 13px var(--font-mono);
+    color: var(--text-3);
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .ok {
+    color: var(--green);
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+  }
+  .links a {
+    color: var(--text-2);
+  }
+  .links a:hover {
+    color: var(--green);
+  }
+  .machines {
+    margin-top: 18px;
+    margin-bottom: 0;
+    font-size: 12px;
+    color: #7f8782;
+  }
+  .machines a {
+    color: #8e9691;
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+  }
+</style>

@@ -1,0 +1,247 @@
+---
+import { technologies, concepts, yearsInProduction, projectCount, profile } from '../lib/profile'
+
+interface Props {
+  postCount: number
+}
+const { postCount } = Astro.props
+
+const stages = [
+  { key: 'build', label: 'About me', meta: `${yearsInProduction}+ years in production`, href: '/portfolio/' },
+  { key: 'test', label: 'Tech stack', meta: `${technologies.length} tools · ${concepts.length} practices`, href: '/portfolio/#tech-stack' },
+  { key: 'deploy', label: 'Work log', meta: `${profile.worklog.length} companies · ${projectCount} projects`, href: '/portfolio/#work-experience' },
+  { key: 'pray', label: 'Blog', meta: `always running · ${postCount} posts`, href: '/blog/', running: true }
+]
+---
+
+<section class="wrap" aria-labelledby="pipeline-title">
+  <div class="panel">
+    <div class="head mono">
+      <h2 id="pipeline-title" class="title">workflow: <span>career.yml</span> · triggered by push to main</h2>
+      <span class="hint">scroll to run ↓</span>
+    </div>
+    <ol class="stages">
+      {
+        stages.map((s, i) => (
+          <li class:list={['stage', { running: s.running }]} style={`--i:${i}`}>
+            <a href={s.href}>
+              <span class="top">
+                <span class="mono name">
+                  0{i + 1} · {s.key}
+                </span>
+                {s.running ? (
+                  <span class="icon run" aria-label="running">
+                    <span />
+                  </span>
+                ) : (
+                  <span class="icon ok" aria-label="passed">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M5 12l5 5L20 7" />
+                    </svg>
+                  </span>
+                )}
+              </span>
+              <span class="label">{s.label}</span>
+              <span class="meta">{s.meta}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+    <div class="track" aria-hidden="true"><span></span></div>
+  </div>
+</section>
+
+<style>
+  .panel {
+    padding: clamp(18px, 3vw, 28px);
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-bottom: 22px;
+    font-size: 13px;
+    color: var(--text-3);
+  }
+  .title {
+    margin: 0;
+    font: inherit;
+  }
+  .title span {
+    color: var(--text);
+  }
+  .stages {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .stage a {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    height: 100%;
+    min-height: 156px;
+    padding: 20px;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    color: var(--text);
+    transition: translate 0.2s, border-color 0.2s;
+  }
+  .stage a:hover {
+    translate: 0 -3px;
+    border-color: var(--green);
+  }
+  .stage.running a {
+    border-color: var(--amber-line);
+  }
+  .stage.running a:hover {
+    border-color: var(--amber);
+  }
+  /* connector arrows between stages */
+  .stage:not(:last-child) a::after {
+    content: '';
+    position: absolute;
+    right: -17px;
+    top: 50%;
+    width: 16px;
+    height: 2px;
+    background: var(--line-strong);
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .name {
+    font-size: 13px;
+    color: var(--green);
+  }
+  .running .name {
+    color: var(--amber);
+  }
+  .icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+  }
+  .ok {
+    background: var(--green-soft);
+    color: var(--green);
+  }
+  .run {
+    border: 2px solid var(--amber);
+  }
+  .run span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--amber);
+    animation: pulse 1.2s infinite;
+  }
+  .label {
+    font: 600 24px/1.1 var(--font-display);
+  }
+  .meta {
+    margin-top: auto;
+    font-size: 14px;
+    color: var(--text-3);
+  }
+  .track {
+    margin-top: 20px;
+    height: 4px;
+    border-radius: 4px;
+    background: #16201b;
+    overflow: hidden;
+  }
+  .track span {
+    display: block;
+    height: 100%;
+    width: 100%;
+    background-image: repeating-linear-gradient(90deg, var(--green) 0 20px, #1b4732 20px 40px);
+    background-size: 40px 100%;
+    animation: flow 1s linear infinite;
+    transform-origin: left;
+    /* stops short on purpose: stages 1–3 passed, stage 4 ("pray") is still running */
+    transform: scaleX(0.85);
+  }
+  @keyframes flow {
+    to {
+      background-position: 40px 0;
+    }
+  }
+
+  /* Scroll-driven: each stage "passes" as it scrolls into view, the track fills up. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .stage:not(.running) .ok {
+        animation: pass linear both;
+        animation-timeline: view();
+        animation-range: entry calc(30% + var(--i) * 12%) entry calc(60% + var(--i) * 12%);
+      }
+      .stage a {
+        animation: rise linear both;
+        animation-timeline: view();
+        animation-range: entry calc(var(--i) * 10%) entry calc(50% + var(--i) * 10%);
+      }
+      .track span {
+        animation:
+          flow 1s linear infinite,
+          fill linear both;
+        animation-timeline: auto, view();
+        animation-range: normal, entry 20% cover 50%;
+      }
+    }
+  }
+  @keyframes pass {
+    from {
+      background: transparent;
+      color: transparent;
+      box-shadow: inset 0 0 0 2px var(--line-strong);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0.2;
+      transform: translateY(20px);
+    }
+  }
+  @keyframes fill {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(0.85);
+    }
+  }
+
+  @media (max-width: 900px) {
+    .stages {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    /* once the stages stop sitting in one row, the connectors and progress bar no longer line up with anything */
+    .stage a::after,
+    .track {
+      display: none;
+    }
+  }
+  @media (max-width: 480px) {
+    .stages {
+      grid-template-columns: 1fr;
+    }
+    .stage a {
+      min-height: 0;
+    }
+  }
+</style>
