@@ -1,6 +1,6 @@
 # deploy & pray
 
-[![Build and Deploy](https://github.com/lazarkulasevic/lazarkulasevic.github.io/actions/workflows/build-and-deploy.yml/badge.svg?branch=master)](https://github.com/lazarkulasevic/lazarkulasevic.github.io/actions/workflows/build-and-deploy.yml)
+[![Deploy](https://github.com/lazarkulasevic/lazarkulasevic.github.io/actions/workflows/deploy.yml/badge.svg?branch=master)](https://github.com/lazarkulasevic/lazarkulasevic.github.io/actions/workflows/deploy.yml)
 
 Lazar Kulasevic's portfolio and tech blog — **[deployandpray.com](https://deployandpray.com)**.
 Built with [Astro](https://astro.build); the home page is a CI run (`build → test → deploy → pray`),
@@ -16,12 +16,12 @@ the résumé is a `git log --graph`, the blog is a deploy log.
 │  └─ styles/global.css        design tokens, prose, scroll-driven animations
 ├─ public/                     images, llms.txt, llms-full.txt, robots.txt, CNAME
 ├─ scripts/check-dist.mjs      post-build smoke check
-└─ .github/workflows/          build + check on PRs, deploy on master
+└─ .github/workflows/          CI on PRs, deploy on master, image compression
 ```
 
 ## Run it
 
-Requires Node **22.23.4+** (Astro 7).
+Requires Node **22.23.4+** (Astro 7); `.nvmrc` pins major 22 (`nvm use`).
 
 ```bash
 npm install
@@ -66,11 +66,16 @@ diff marks (`// [!code ++]`), and callouts:
 Set `CODE_THEME` at the top of `astro.config.mjs` to any [Shiki theme](https://shiki.style/themes)
 name and restart `npm run dev`.
 
-## Deploy
+## CI/CD
 
-`.github/workflows/build-and-deploy.yml` runs on every PR and push: `npm ci` → `format:check` → `build` → `verify`.
-On `master` it also publishes `dist/` to the `gh-pages` branch, which GitHub Pages serves at deployandpray.com
-(custom domain from `public/CNAME`).
+| Workflow     | Runs on                          | Does                                                                           |
+| ------------ | -------------------------------- | ------------------------------------------------------------------------------ |
+| `ci.yml`     | every PR                         | `npm ci` → `format:check` → `build` → `verify`; uploads `dist/` as an artifact |
+| `deploy.yml` | push to `master`                 | `build` → `verify` → publish with the official GitHub Pages actions            |
+| `images.yml` | PRs touching images in `public/` | compresses them and commits to the PR branch                                   |
+
+GitHub Pages must use **Settings → Pages → Source: GitHub Actions**; the custom domain (deployandpray.com) is set
+there too. Dependabot keeps npm packages and the actions above up to date (`.github/dependabot.yml`).
 
 ## Tech notes
 

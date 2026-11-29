@@ -12,8 +12,8 @@ Astro 7 static site with one Vue island, at the repo root. Docs and commands: [R
 - `src/pages/` — routes. `src/components/` — `Pipeline`, `CommandPalette` (⌘K + Pagefind), `AskAi.vue` (chat), `Comments` (giscus).
 - `src/styles/global.css` — design tokens (`--green`, `--amber`, fonts) and all scroll-driven animation rules.
 - `scripts/check-dist.mjs` — post-build smoke check (`npm run verify`).
-- `.github/workflows/build-and-deploy.yml` — every PR/push: install → format check → build → verify; on `master` it
-  also deploys `dist/` to `gh-pages`. `calibreapp-image-actions.yml` compresses images added in PRs (pushes a commit to the PR branch).
+- `.github/workflows/` — `ci.yml` (PRs: format check → build → verify), `deploy.yml` (push to `master`: build →
+  verify → official GitHub Pages deploy), `images.yml` (compresses images added in PRs, commits to the PR branch).
 - `.pages.yml` — Pages CMS config for editing posts in the browser.
 
 Design language: the site is a CI pipeline. Home = one run (`build → test → deploy → pray`), résumé = `git log --graph`
@@ -69,7 +69,7 @@ agent-engineering skills only when asked.
 | DP-8 Conventional Commits                     | Accepted        | Chosen by Lazar                                                                    |
 | `/check`, `/new-post`, shared `settings.json` | Accepted        | Chosen by Lazar                                                                    |
 | PR-first workflow                             | Proposed        | Push to `master` deploys; branch protection would enforce it                       |
-| CI: format check + build + verify on PRs      | Accepted        | In `build-and-deploy.yml` since the VitePress cleanup                              |
+| CI: format check + build + verify on PRs      | Accepted        | `ci.yml`; deploys via official Pages actions in `deploy.yml`                       |
 | Dependabot (npm grouped + GitHub Actions)     | Accepted        | `.github/dependabot.yml`                                                           |
 | ADRs / glossary                               | Not needed yet  | Design vocabulary above is enough; for a big tradeoff add an ADR under `docs/adr/` |
 | Issue tracker                                 | Not established | GitHub issues/PRs if needed; `ROADMAP.md` is local-only (gitignored)               |
