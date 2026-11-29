@@ -180,13 +180,15 @@ import TagGroup from '../.vitepress/components/TagGroup.vue'
 
 ## :wave: Briefly About Me
 
-Frontend specialized Software Engineer with a focus on the product; navigating the realms of TypeScript, JavaScript, React, Next.js, Vue and other newer technologies. Crafting seamless and engaging user experiences is my forte.
+Frontend Engineer with a focus on the product; navigating the realms of TypeScript, JavaScript, React, Next.js, Vue and other newer technologies. Crafting seamless and engaging user experiences is my forte.
 
 ## :man_technologist: Work Experience
 
 Worked on a variety of projects, ranging from enterprise-level applications to start-up ventures. My technical expertise includes the creation of clean front-end architectures, interactive data presentation on the web and the establishment of necessary CI/CD pipelines to ensure code quality and provide good developer experience.
 
 Splitting complex workloads into manageable, time-boxed tasks has allowed me to effectively organize and contribute to team dynamics and ensure a successful incremental delivery. Also, I had a chance to prove my ability to inspire colleagues and initiate projects that drive innovation and progress.
+
+I care about making releases boring: unit tests, Cypress E2E, Stryker mutation testing, feature flags, CI/CD. Stack center of gravity: TypeScript, React, Next.js, Vue.
 
 <Timeline />
 
