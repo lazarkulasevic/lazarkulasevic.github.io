@@ -1,0 +1,312 @@
+---
+import Base from '../layouts/Base.astro'
+import Pipeline from '../components/Pipeline.astro'
+import PostRow from '../components/PostRow.astro'
+import AskAi from '../components/AskAi.vue'
+import { getPosts, shortDate } from '../lib/posts'
+import { profile, current, monthYear, splitHighlight } from '../lib/profile'
+
+const posts = await getPosts()
+const latest = posts.slice(0, 4)
+const now = splitHighlight(current.summary[0])
+const shipped = current.summary
+  .slice(1)
+  .map((s) => splitHighlight(s).title)
+  .filter(Boolean)
+---
+
+<Base>
+  <section class="wrap hero">
+    <p class="kicker">
+      $ ./deploy --env=production <span class="amber">--pray</span>
+    </p>
+    <h1 class="headline">
+      <span class="line">Ship it.</span>
+      <span class="line">
+        <span class="amber">Pray</span> less.
+      </span>
+    </h1>
+    <div class="hero-foot">
+      <p class="lede">
+        I’m Lazar — a frontend-leaning software engineer. Deploy &amp; Pray started as a joke, but it’s the story of
+        every engineer. My work is about turning those desperate prayers into confidence: solid code, smart strategy and
+        solutions that last.
+      </p>
+      <div class="ctas">
+        <a href="/portfolio/" class="btn btn-primary">
+          Read the résumé
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12h14M13 6l6 6-6 6"></path>
+          </svg>
+        </a>
+        <a href="/blog/" class="btn">
+          Browse the blog
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <Pipeline postCount={posts.length} />
+
+  <section class="wrap block reveal" aria-labelledby="latest">
+    <div class="block-head">
+      <h2 id="latest" class="h-section">
+        Latest deploys
+      </h2>
+      <a href="/blog/" class="mono more">
+        view all {posts.length} →
+      </a>
+    </div>
+    <ul class="rows">
+      {latest.map((p) => (
+        <PostRow post={p} date={shortDate(p.data.publishedOn)} />
+      ))}
+    </ul>
+  </section>
+
+  <section class="wrap block duo">
+    <article class="card reveal">
+      <span class="mono amber small">
+        <span class="dot dot-pulse amber-dot" aria-hidden="true"></span> currently running
+      </span>
+      <h2 class="card-title">
+        {current.title} @ {current.company}
+      </h2>
+      <p class="card-body">{now.body}</p>
+      <p class="mono muted small shipped-label">also shipped here</p>
+      <ul class="shipped">
+        {shipped.map((t) => (
+          <li class="chip">{t}</li>
+        ))}
+      </ul>
+      <span class="mono muted small since">
+        {monthYear(current.date.start)} → {monthYear(current.date.end)}
+      </span>
+    </article>
+    <article class="card reveal">
+      <span class="mono muted small">side branches</span>
+      <ul class="sides">
+        {profile.sideProjects.map((s) => (
+          <li>
+            <a href={s.link} rel="noopener">
+              <span class="side-text">
+                <span class="side-name">{s.name} ↗</span>
+                <span class="side-desc">{s.description}</span>
+              </span>
+              {s.branch && <span class="mono side-branch">{s.branch}</span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </article>
+  </section>
+
+  <section id="ask" class="wrap block reveal" aria-labelledby="ask-title">
+    <div class="ask-panel">
+      <div>
+        <h2 id="ask-title" class="h-section">
+          Interrogate my résumé
+        </h2>
+        <p class="muted ask-sub">
+          An AI that has read my résumé and blog. Ask it anything a recruiter or a curious engineer would.
+        </p>
+      </div>
+      <AskAi client:visible />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .amber {
+    color: var(--amber);
+  }
+  .hero {
+    padding-block: clamp(64px, 12vw, 120px) clamp(40px, 6vw, 64px);
+  }
+  .headline {
+    margin: 0;
+    font: 600 clamp(64px, 11vw, 148px) / 0.9 var(--font-display);
+    letter-spacing: -0.045em;
+  }
+  .line {
+    display: block;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .line {
+      animation: up 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    }
+    .line + .line {
+      animation-delay: 0.12s;
+    }
+  }
+  @keyframes up {
+    from {
+      opacity: 0;
+      transform: translateY(40%);
+    }
+  }
+  .hero-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 32px;
+    margin-top: 44px;
+  }
+  .lede {
+    margin: 0;
+    max-width: 580px;
+    font-size: 19px;
+    line-height: 1.6;
+    color: var(--text-2);
+  }
+  .ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .ctas .btn {
+    min-height: 52px;
+    padding-inline: 22px;
+  }
+
+  .block {
+    padding-top: clamp(72px, 9vw, 104px);
+  }
+  .block-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+  .more {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .duo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: clamp(24px, 3vw, 32px);
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+  }
+  .small {
+    font-size: 13px;
+  }
+  .amber-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 4px;
+    background: var(--amber);
+    vertical-align: 1px;
+  }
+  .card-title {
+    margin: 0;
+    font: 600 clamp(24px, 3vw, 30px) / 1.15 var(--font-display);
+    letter-spacing: -0.015em;
+  }
+  .card-body {
+    margin: 0;
+    color: var(--text-2);
+  }
+  .shipped-label {
+    margin: 8px 0 0;
+  }
+  .shipped {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .since {
+    margin-top: auto;
+  }
+  .sides {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .sides a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--text);
+  }
+  .sides li:last-child a {
+    border-bottom: 0;
+  }
+  .sides a:hover .side-name {
+    color: var(--green);
+  }
+  .side-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .side-name {
+    font-weight: 600;
+    transition: color 0.2s;
+  }
+  .side-desc {
+    font-size: 14px;
+    color: var(--text-3);
+  }
+  .side-branch {
+    flex: none;
+    font-size: 12px;
+    color: var(--amber);
+  }
+
+  .ask-panel {
+    display: grid;
+    gap: 24px;
+    padding: clamp(24px, 4vw, 44px);
+    border-radius: 24px;
+    background: radial-gradient(120% 140% at 100% 0%, #13241b 0%, var(--bg-card) 55%);
+    border: 1px solid var(--line-strong);
+  }
+  .ask-sub {
+    margin: 10px 0 0;
+    font-size: 16px;
+  }
+
+  @media (max-width: 800px) {
+    .duo {
+      grid-template-columns: 1fr;
+    }
+    .side-branch {
+      display: none;
+    }
+  }
+</style>

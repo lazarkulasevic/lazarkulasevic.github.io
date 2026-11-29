@@ -1,4 +1,9 @@
 dist
-cache
-package-lock.json
+.astro
 node_modules
+package-lock.json
+public
+# posts are authored content; don't reflow them
+src/content
+.claude/*
+!.claude/commands

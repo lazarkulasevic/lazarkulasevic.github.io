@@ -1,20 +1,23 @@
+# dependencies
 node_modules/
-docs/.vitepress/dist/
-*.xml
-*.iml
+
+# build output
+dist/
+.astro/
+
+# env
+.env
+.env.*
+!.env.example
+
+# OS / editors
+.DS_Store
 .idea
 .vscode
-cache/
-.DS_Store
+*.iml
+
+# local notes
 ROADMAP.md
-
-# Environment variables
-.env
-.env.local
-
-# Generated files
-docs/public/search-index.json
-docs/public/knowledge-base.json
 
 # Claude: share settings + slash commands; keep the local workspace (design concepts, previews, scratch) untracked
 .claude/*

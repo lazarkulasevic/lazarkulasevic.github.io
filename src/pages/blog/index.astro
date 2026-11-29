@@ -1,0 +1,288 @@
+---
+import Base from '../../layouts/Base.astro'
+import PostRow from '../../components/PostRow.astro'
+import { getPosts, postUrl, shortDate, dayMonth, tagSlug, topTags, readingTime } from '../../lib/posts'
+
+const posts = await getPosts()
+const [featured, ...rest] = posts
+const tags = topTags(posts, 7)
+
+const years = new Map<number, typeof posts>()
+rest.forEach((p) => {
+  const y = p.data.publishedOn.getFullYear()
+  years.set(y, [...(years.get(y) ?? []), p])
+})
+
+const description =
+  'Every engineer knows the feeling: push to prod, cross your fingers, and hope for the best. This blog is about reducing the finger-crossing — ideas, strategies and stories from the world of software development.'
+---
+
+<Base title="Blog" description={description}>
+  <div class="wrap page">
+    <p class="kicker">$ tail -f /var/log/deploys</p>
+    <h1 class="title">Deploy log</h1>
+    <p class="lede">
+      Push to prod, cross your fingers, hope for the best. This blog is about reducing the finger-crossing.
+    </p>
+
+    <div class="tools">
+      <label for="post-filter" class="sr-only">
+        Filter posts by title
+      </label>
+      <input id="post-filter" type="search" placeholder="grep posts…" class="grep" />
+      <div class="chips" role="group" aria-label="Filter by tag">
+        <button type="button" class="tag-btn" data-tag="" aria-pressed="true">
+          --all
+        </button>
+        {tags.map((t) => (
+          <button type="button" class="tag-btn" data-tag={tagSlug(t)} aria-pressed="false">
+            --{t.toLowerCase()}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <ul class="feed">
+      {featured && (
+        <li class="featured-li" data-tags={featured.data.tags.map(tagSlug).join(' ')}>
+          <a href={postUrl(featured)} class="featured">
+            {featured.data.image && (
+              <img src={featured.data.image} alt="" class="featured-img" loading="eager" width="1200" height="675" />
+            )}
+            <div class="featured-body">
+              <span class="mono latest">
+                <span class="dot dot-pulse" aria-hidden="true" /> latest deploy · {shortDate(featured.data.publishedOn)}
+              </span>
+              <h2 class="featured-title">{featured.data.title}</h2>
+              <p class="featured-desc">{featured.data.description}</p>
+              <span class="mono muted meta">
+                {featured.data.tags.map((t) => t.toLowerCase()).join(' · ')} · {readingTime(featured.body)} min read
+              </span>
+            </div>
+          </a>
+        </li>
+      )}
+    </ul>
+
+    <div class="years">
+      {[...years.entries()].map(([year, list]) => (
+        <section class="year" data-year>
+          <h2 class="year-title">{year}</h2>
+          <ul class="rows">
+            {list.map((p) => (
+              <PostRow post={p} date={dayMonth(p.data.publishedOn)} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+    <p class="empty muted" hidden>
+      No posts match. Try another tag.
+    </p>
+  </div>
+</Base>
+
+<script>
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('.tag-btn')]
+  const input = document.getElementById('post-filter') as HTMLInputElement
+  const items = [...document.querySelectorAll<HTMLElement>('[data-tags]')]
+  const years = [...document.querySelectorAll<HTMLElement>('[data-year]')]
+  const empty = document.querySelector<HTMLElement>('.empty')!
+
+  let tag = new URLSearchParams(location.search).get('tag') ?? ''
+
+  function apply() {
+    const q = input.value.trim().toLowerCase()
+    let shown = 0
+    items.forEach((el) => {
+      const okTag = !tag || el.dataset.tags!.split(' ').includes(tag)
+      const okText = !q || el.textContent!.toLowerCase().includes(q)
+      el.hidden = !(okTag && okText)
+      if (!el.hidden) shown++
+    })
+    years.forEach((y) => (y.hidden = !y.querySelector('[data-tags]:not([hidden])')))
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.tag === tag)))
+    empty.hidden = shown > 0
+  }
+
+  chips.forEach((c) =>
+    c.addEventListener('click', () => {
+      tag = c.dataset.tag ?? ''
+      const url = new URL(location.href)
+      tag ? url.searchParams.set('tag', tag) : url.searchParams.delete('tag')
+      history.replaceState(null, '', url)
+      apply()
+    })
+  )
+  input.addEventListener('input', apply)
+  apply()
+</script>
+
+<style>
+  .page {
+    padding-top: clamp(48px, 8vw, 88px);
+  }
+  .title {
+    margin: 0;
+    font: 600 clamp(52px, 8vw, 104px) / 0.95 var(--font-display);
+    letter-spacing: -0.045em;
+  }
+  .lede {
+    margin: 20px 0 0;
+    max-width: 640px;
+    font-size: 18px;
+    color: var(--text-2);
+  }
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-top: 40px;
+  }
+  .grep {
+    flex: 1 1 280px;
+    height: 48px;
+    padding: 0 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    color: var(--text);
+    font: 15px var(--font-mono);
+  }
+  .grep:focus {
+    outline: none;
+    border-color: var(--green);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tag-btn {
+    min-height: 44px;
+    padding: 0 14px;
+    background: transparent;
+    color: var(--text-2);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    font: 13px var(--font-mono);
+    cursor: pointer;
+  }
+  .tag-btn:hover {
+    border-color: var(--text-3);
+    color: var(--text);
+  }
+  .tag-btn[aria-pressed='true'] {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+  }
+
+  .feed {
+    list-style: none;
+    margin: 40px 0 0;
+    padding: 0;
+  }
+  .featured {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--bg-raised);
+    color: var(--text);
+    transition: border-color 0.2s;
+  }
+  .featured:hover {
+    border-color: var(--green);
+    color: var(--text);
+  }
+  .featured-img {
+    width: 100%;
+    height: 100%;
+    min-height: 280px;
+    object-fit: cover;
+    display: block;
+    transition: scale 0.6s;
+  }
+  .featured:hover .featured-img {
+    scale: 1.03;
+  }
+  .featured-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: clamp(24px, 3vw, 36px);
+  }
+  .latest {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--green);
+  }
+  .latest .dot {
+    width: 8px;
+    height: 8px;
+  }
+  .featured-title {
+    margin: 0;
+    font: 600 clamp(26px, 3vw, 34px) / 1.1 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  .featured-desc {
+    margin: 0;
+    color: var(--text-2);
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .meta {
+    margin-top: auto;
+    font-size: 13px;
+  }
+
+  .years {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    margin-top: 56px;
+  }
+  .year {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
+  .year-title {
+    flex: 0 0 120px;
+    margin: 14px 0 0;
+    font: 600 32px var(--font-display);
+    color: var(--text-3);
+  }
+  .rows {
+    flex: 999 1 560px;
+    min-width: 0;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+  .empty {
+    margin-top: 32px;
+  }
+
+  @media (max-width: 800px) {
+    .featured {
+      grid-template-columns: 1fr;
+    }
+    .featured-img {
+      min-height: 0;
+      aspect-ratio: 16 / 9;
+    }
+    .year-title {
+      flex-basis: 100%;
+    }
+  }
+</style>

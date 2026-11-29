@@ -12,7 +12,9 @@
       "Bash(git diff:*)",
       "Bash(git log:*)",
       "Bash(git show:*)",
-      "Bash(git branch:*)"
+      "Bash(git branch:*)",
+      "Bash(npm run format)",
+      "Bash(npm run format:check)"
     ],
     "ask": [
       "Bash(git push:*)",
@@ -22,8 +24,6 @@
     "deny": [
       "Read(./.env)",
       "Read(./.env.*)",
-      "Read(./site/.env)",
-      "Read(./site/.env.*)",
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
       "Bash(git push origin master:*)",

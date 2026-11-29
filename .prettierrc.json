@@ -2,20 +2,12 @@
   "printWidth": 120,
   "useTabs": false,
   "tabWidth": 2,
-  "trailingComma": "none",
-  "vue/html-indent": "off",
   "semi": false,
   "singleQuote": true,
+  "trailingComma": "none",
   "bracketSpacing": true,
   "arrowParens": "always",
-  "jsxSingleQuote": false,
   "endOfLine": "lf",
-  "overrides": [
-    {
-      "files": "*.md",
-      "options": {
-        "tabWidth": 2
-      }
-    }
-  ]
+  "plugins": ["prettier-plugin-astro"],
+  "overrides": [{ "files": "*.astro", "options": { "parser": "astro" } }]
 }
