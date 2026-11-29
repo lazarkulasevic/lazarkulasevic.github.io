@@ -16,6 +16,8 @@ ROADMAP.md
 docs/public/search-index.json
 docs/public/knowledge-base.json
 
-# Claude workspace (design concepts, previews, scratch) — local only
-.claude/
+# Claude: share settings + slash commands; keep the local workspace (design concepts, previews, scratch) untracked
+.claude/*
+!.claude/settings.json
+!.claude/commands/
 Claude outputs/

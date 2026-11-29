@@ -26,6 +26,7 @@ npm install
 npm run dev       # http://localhost:5173 (opens the browser, same as the old site)
 npm run build     # static site in dist/ + Pagefind search index
 npm run preview   # serve dist/ (full-text search only works here, not in dev)
+npm run verify    # smoke-check dist/: post URLs, sitemap, RSS, knowledge-base.json, static files
 ```
 
 ## Writing a post

@@ -13,7 +13,7 @@
     "dev": "astro dev",
     "build": "astro build && pagefind --site dist",
     "preview": "astro preview",
-    "check": "astro check",
+    "verify": "node scripts/check-dist.mjs",
     "migrate": "node scripts/migrate-content.mjs ../docs"
   },
   "dependencies": {
