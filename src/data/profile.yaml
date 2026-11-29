@@ -1,0 +1,115 @@
+# Single source of truth for the résumé page, home page, JSON-LD and /knowledge-base.json
+profile:
+  name: Lazar Kulasevic
+  title: Software Engineer
+  summary: >-
+    Frontend-specialized Software Engineer focused on product development. Experienced in
+    TypeScript, JavaScript, React, Next.js, Vue, and modern frontend technologies. Strong emphasis
+    on building seamless user experiences, clean architecture, and scalable systems.
+sideProjects:
+  - name: Nyegosh
+    description: >-
+      CLI tool that generates Conventional Commit messages. Built during an AI Hackathon at
+      Symphony.
+    link: https://www.npmjs.com/package/nyegosh
+    branch: side/nyegosh
+    branchFrom: Symphony.is
+    when: AI hackathon
+  - name: MiaDent
+    description: SEO-optimized multilingual dental clinic website (Serbian, English, German).
+    link: https://miadent.rs/en
+    branch: side/miadent
+    branchFrom: Symphony.is
+    when: Nov 2024 → maintained
+  - name: Otisak.org Platform
+    description: >-
+      EU-funded GDPR data protection platform built on Firebase with role-based authorization and
+      analytics.
+    link: https://otisak-pravilaw.web.app/
+    branch: side/otisak
+    branchFrom: Wiser Technology (ex Badin Soft)
+    when: Sep – Dec 2021
+contact:
+  linkedin: https://www.linkedin.com/in/lazarkulasevic/
+  github: https://github.com/lazarkulasevic
+worklog:
+  - title: Software Engineer
+    company: Symphony.is
+    date:
+      start: 01 Dec 2022
+      end: Present
+    summary:
+      - >-
+        AI Productivity Platform – Building an AI-powered productivity platform with seamless integrations into core property
+        management systems.
+      - >-
+        Paginated Web Editor – Built a rich text editor using TipTap with pagination support and
+        modern drag-and-drop features, including smart blocks that can be dynamically inserted or
+        removed from the document.
+      - >-
+        SignalR wrapper – Built a centralized React library for SignalR integration, featuring
+        custom hooks, connection persistence, auto-reconnect, simplified subscription management,
+        and loading state handling across multiple hubs.
+      - >-
+        CRM Tool for HR – Delivered a CRM tool for HR teams, refining UX and organizing complex
+        workflows ahead of company-wide rollout.
+      - >-
+        Microfrontends, shared packages – Developed and maintained microfrontends and shared npm
+        packages included across a fashion retail & apparel system, driving feature delivery under
+        Scrum while monitoring quality metrics.
+      - >-
+        Analytics Dashboard – Built a data-rich Analytics Dashboard in Next.js (SSR) featuring
+        interactive charts, a calendar widget with date-range selection, and dynamic navigation.
+      - >-
+        Booking Platform (MVP) – Developed a full-stack Booking Platform MVP connecting service
+        providers with consumers based on competence matching.
+      - >-
+        Learning Platform – Initiated and led an in-house VOD Learning Platform built on Google
+        Cloud Platform, establishing trunk-based development, Kanban workflows, CI/CD pipelines, and
+        comprehensive test coverage from the ground up.
+  - title: Frontend Developer
+    company: Wiser Technology (ex Badin Soft)
+    date:
+      start: 07 Dec 2020
+      end: 30 Nov 2022
+    summary:
+      - >-
+        Company-wide analytics platform – Played a key role in building a real-time user interaction
+        monitoring platform, contributing to feature development, CI/CD pipelines with Jenkins and
+        Slack notifications, and actively shaping user stories in agile ceremonies.
+      - >-
+        Video Management System – Led ongoing feature development and improvements for a Video
+        Management System, proactively proposing technical and product enhancements while
+        maintaining code quality through established CI/CD processes.
+      - >-
+        News Media Portals – Delivered pixel-perfect implementations across four media portal
+        frontends.
+technologies: >-
+  Typescript, Javascript, Next, React, Vue, TipTap, SignalR, CSS, SCSS, PostCSS, HTML, Vite,
+  Webpack, npm, pnpm, Node, Express, Vitest, Jest, Cypress, VitePress, Zod, Redux, Jotai, Github
+  Actions, Jenkins, Docker, PostgreSQL, Cloud Firestore
+concepts: >-
+  Microfrontends, SSR, Vercel, Firebase, Google Cloud Platform, Google API, SonarQube, Azure
+  Application Insights, GitFlow, Trunk-based Development, CI/CD, Feature Flags, Kanban, Scrum
+openToWork: true
+roleInterests:
+  - Software Engineer
+  - Frontend Engineer
+  - Full-Stack Engineer (frontend-leaning)
+preferredContact: LinkedIn
+pitch: >-
+  Lazar Kulasevic is a software engineer with 5+ years of production experience, focused on frontend
+  and product development. He currently works at Symphony.is on an AI-powered platform for managing
+  real-estate for homeowners and uses AI on a daily basis. He has built a paginated rich text editor
+  on TipTap, a centralized SignalR React library, an SSR analytics dashboard in Next.js, a
+  full-stack booking platform MVP, and a CRM tool for HR teams, and has worked on microfrontends and
+  shared packages in a fashion retail & apparel system. Previously at Wiser Technology (ex Badin
+  Soft), he contributed to a real-time analytics platform, a Video Management System, and multiple
+  media portal frontends. Core stack: TypeScript, JavaScript, React, Next.js, Vue, Node.js, TipTap,
+  SignalR, Vitest, Jest, Cypress, Docker, GitHub Actions. Open to Software Engineer roles and
+  Full-Stack roles that tilt toward the frontend. Preferred contact: LinkedIn.
+
+# Short intro used on the home page and résumé sidebar
+about: >-
+  I care about making releases boring: unit tests, Cypress E2E, Stryker mutation testing, feature
+  flags, CI/CD. Center of gravity: TypeScript, React, Next.js, Vue.

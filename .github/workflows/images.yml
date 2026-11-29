@@ -1,0 +1,28 @@
+# Losslessly compresses images added or changed in a pull request and commits the result to the PR branch.
+name: Compress images
+
+on:
+  pull_request:
+    paths:
+      - 'public/**.jpg'
+      - 'public/**.jpeg'
+      - 'public/**.png'
+      - 'public/**.webp'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  compress:
+    # Only PRs from this repository (forks can't receive commits)
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Compress images
+        uses: calibreapp/image-actions@1.6.0
+        with:
+          githubToken: ${{ secrets.GITHUB_TOKEN }}

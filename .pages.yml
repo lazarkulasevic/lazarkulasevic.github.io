@@ -1,28 +1,25 @@
+# Pages CMS (https://pagescms.org) — edit posts and images from the browser.
 media:
   - name: media
     label: Media
-    input: docs/public/blog
+    input: public/blog
     output: /blog
-    extensions: [ png, jpeg, jpg, webp ]
+    extensions: [png, jpeg, jpg, webp]
 
 content:
   - name: posts
     label: Posts
     type: collection
-    path: docs/blog
+    path: src/content/blog
+    format: yaml-frontmatter
     view:
-      fields: [ title, published, date ]
+      fields: [title, publishedOn, draft]
     fields:
-      - name: published
-        label: Published
-        type: boolean
-        default: true
-      - name: date
-        label: Date
-        type: date
-      - name: title
-        label: Title
-        type: string
-      - name: body
-        label: Body
-        type: rich-text
+      - { name: title, label: Title, type: string, required: true }
+      - { name: description, label: Description, type: text, required: true }
+      - { name: image, label: Featured image, type: image }
+      - { name: publishedOn, label: Published on, type: string, description: 'e.g. 29 November 2026 18:00' }
+      - { name: updatedOn, label: Updated on, type: string }
+      - { name: tags, label: Tags, type: string, list: true }
+      - { name: draft, label: Draft, type: boolean, default: true }
+      - { name: body, label: Body, type: code, options: { format: markdown } }

@@ -1,0 +1,74 @@
+---
+import { postUrl, tagSlug, type Post } from '../lib/posts'
+
+interface Props {
+  post: Post
+  date: string
+}
+const { post, date } = Astro.props
+---
+
+<li class="row" data-tags={post.data.tags.map(tagSlug).join(' ')}>
+  <a href={postUrl(post)}>
+    <span class="dot" aria-hidden="true"></span>
+    <span class="title">{post.data.title}</span>
+    <span class="tags">
+      {post.data.tags.slice(0, 3).map((t) => (
+        <span class="chip">{t.toLowerCase()}</span>
+      ))}
+    </span>
+    <time class="date mono" datetime={post.data.publishedOn.toISOString()}>
+      {date}
+    </time>
+  </a>
+</li>
+
+<style>
+  .row a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+    padding: 20px 4px;
+    border-bottom: 1px solid var(--line);
+    color: var(--text);
+    transition:
+      padding 0.2s,
+      background 0.2s;
+  }
+  .row a:hover {
+    padding-inline: 16px;
+    background: var(--bg-raised);
+  }
+  .row a:hover .title {
+    color: var(--green);
+  }
+  .title {
+    flex: 999 1 380px;
+    min-width: 0;
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.4;
+    transition: color 0.2s;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .date {
+    min-width: 96px;
+    text-align: right;
+    font-size: 13px;
+    color: var(--text-3);
+  }
+  @media (max-width: 640px) {
+    .dot {
+      display: none;
+    }
+    .date {
+      text-align: left;
+      min-width: 0;
+    }
+  }
+</style>
