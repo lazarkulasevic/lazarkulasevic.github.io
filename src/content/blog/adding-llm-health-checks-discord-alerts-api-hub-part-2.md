@@ -46,18 +46,11 @@ In [Part 1](/blog/building-a-shared-serverless-api-hub-for-ai-chat), I walked th
 
 This post covers that implementation: a daily LLM health check with Discord alerting, all running on the same Vercel project.
 
-<aside class="callout callout-info">
-<p class="callout-title">UPDATED JANUARY 2027</p>
-
-The chat model is now `openai/gpt-oss-20b`, and the check runs once for every site the hub serves. I also added a section on [what this check can't see](#what-this-check-cant-see).
-
-</aside>
-
 ## Why Bother Monitoring the LLM?
 
 The chat API depends on two Groq models:
 
-- **`openai/gpt-oss-20b`** — main chat model (it was `llama-3.1-8b-instant` when I first wrote this)
+- **`openai/gpt-oss-20b`** — main chat model
 - **`meta-llama/llama-prompt-guard-2-86m`** — prompt injection guard
 
 Either can become unavailable (provider outage, model deprecated, quota/keys misconfigured). Without the chat model, the chat breaks. Without the guard, it keeps working but loses a layer of protection, which is harder to notice. I don't have a 24/7 ops team, so I wanted:
@@ -247,11 +240,9 @@ Vercel Cron automatically includes the auth header when calling the endpoint, so
 
 ## What this check can't see
 
-A year later, the chat had a problem this check could never report. Each reply took more than five seconds, because the rate limiter was waiting for a database that no longer existed. ([Part 1](/blog/building-a-shared-serverless-api-hub-for-ai-chat#what-changed-after-a-year) has the details.)
+The check asks one question: are my models still there? It doesn't ask whether the chat gives good answers, or how quickly.
 
-The check asks one question: are my models still there? It doesn't ask whether the chat works.
-
-So now I also have a script that asks the chat 30 real questions and checks the replies: facts that must appear, and jailbreak attempts that must be blocked. It uses tokens and takes a few minutes on the free tier, so I run it before a release, not every day.
+For that I have a script that asks the chat 30 real questions and checks the replies: facts that must appear, and jailbreak attempts that must be blocked. It uses tokens and takes a few minutes on the free tier, so I run it before a release, not every day.
 
 A health check tells you a dependency is up. Only using the product tells you it works.
 
@@ -263,4 +254,4 @@ A health check tells you a dependency is up. Only using the product tells you it
 - **Clear signal** — one Discord message per failure with "what's wrong" and "what to do."
 - **Same platform** — Vercel cron + serverless function + env vars, no new vendors.
 
-If you're running a small API hub like this, a daily "are my LLMs still there?" check plus a Discord webhook is a simple way to get alerted before users do. A good next step would be a response-time check: one real question a day, with an alert when the answer is slow. That would have caught my Redis problem.
+If you're running a small API hub like this, a daily "are my LLMs still there?" check plus a Discord webhook is a simple way to get alerted before users do. A good next step would be a response-time check: one real question a day, with an alert when the answer is slow.
