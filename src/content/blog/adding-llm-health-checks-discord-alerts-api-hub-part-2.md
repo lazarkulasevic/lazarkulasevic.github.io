@@ -4,7 +4,7 @@ title: 'Adding LLM Health Checks and Discord Alerts to the API Hub (Part 2)'
 image: /blog/adding-llm-health-checks-and-discord-alerts-to-the-api-hub/featured.jpg
 description: A daily LLM health check with Discord alerting for the shared serverless API hub—zero token usage, freemium, CRON_SECRET auth, all on Vercel. Covers implementation and Vercel Cron.
 publishedOn: 30 January 2026
-updatedOn: null
+updatedOn: 1 January 2027 16:00
 tags:
   - AI
   - Serverless
@@ -15,7 +15,7 @@ head:
       content: 'Adding LLM Health Checks and Discord Alerts to the API Hub (Part 2)'
   - - meta
     - property: og:description
-      content: Daily LLM health check with Discord alerting for the API hub—models.list() only, no tokens, Vercel Cron + webhook.
+      content: Daily LLM health check with Discord alerting for the API hub—it only lists models, no tokens, Vercel Cron + webhook.
   - - meta
     - property: keywords
       content: llm health check, discord webhook, vercel cron, groq api, serverless monitoring, api hub
@@ -33,7 +33,7 @@ head:
       content: 'Adding LLM Health Checks and Discord Alerts to the API Hub (Part 2)'
   - - meta
     - name: twitter:description
-      content: Daily LLM health check with Discord alerting for the API hub—models.list() only, no tokens, Vercel Cron + webhook.
+      content: Daily LLM health check with Discord alerting for the API hub—it only lists models, no tokens, Vercel Cron + webhook.
   - - meta
     - property: og:url
       content: https://deployandpray.com/blog/adding-llm-health-checks-discord-alerts-api-hub-part-2
@@ -50,10 +50,10 @@ This post covers that implementation: a daily LLM health check with Discord aler
 
 The chat API depends on two Groq models:
 
-- **`llama-3.1-8b-instant`** — main chat model
+- **`openai/gpt-oss-20b`** — main chat model
 - **`meta-llama/llama-prompt-guard-2-86m`** — prompt injection guard
 
-If either is unavailable (provider outage, model deprecated, quota/keys misconfigured), the chat breaks. I don't have a 24/7 ops team, so I wanted:
+Either can become unavailable (provider outage, model deprecated, quota/keys misconfigured). Without the chat model, the chat breaks. Without the guard, it keeps working but loses a layer of protection, which is harder to notice. I don't have a 24/7 ops team, so I wanted:
 
 1. **Proactive alerts** — know when something's wrong before users hit errors
 2. **Minimal cost** — ideally free
@@ -66,7 +66,7 @@ A daily cron that checks "are my models still there?" and posts to Discord fit t
 The flow is straightforward:
 
 - **Vercel Cron** triggers the health endpoint once per day.
-- **Health endpoint** calls Groq's `models.list()`, checks that both required models appear, and returns JSON.
+- **Health endpoint** asks Groq for its list of models, once per site, because each site can have its own API key. It checks that both required models appear and returns JSON.
 - **On failure** (missing model or API error), the same handler sends a Discord webhook with a short embed (title, error, suggested action).
 
 No separate worker or external monitoring service; everything lives in the same repo and deployment.
@@ -79,8 +79,8 @@ The handler lives at `api/health/llm.ts`. It:
 
 - Accepts only `GET` (Vercel Cron uses GET).
 - **Requires `CRON_SECRET`** — rejects requests without a valid `Authorization: Bearer <secret>` header (returns 401).
-- Reads `GROQ_API_KEY` and `DISCORD_WEBHOOK_URL` from env.
-- Calls `groq.models.list()` — no chat completions, so **zero token usage**.
+- Reads each site's Groq key and `DISCORD_WEBHOOK_URL` from env.
+- Calls Groq's `/models` endpoint — no chat completions, so **zero token usage**.
 - Verifies that both required model IDs are in the list.
 - Returns **200** with a small JSON body when healthy, **503** when not.
 - On unhealthy, calls the Discord webhook with an embed (red, title + description + fields).
@@ -88,18 +88,23 @@ The handler lives at `api/health/llm.ts`. It:
 Core check logic:
 
 ```typescript
-const REQUIRED_MODELS = ['llama-3.1-8b-instant', 'meta-llama/llama-prompt-guard-2-86m']
+// Shared with the chat code, so the check can't drift from what the chat uses
+export const REQUIRED_MODELS = [CHAT_MODEL, GUARD_MODEL]
 
-const groq = new Groq({ apiKey })
-const modelsResponse = await groq.models.list()
-const availableModelIds = modelsResponse.data.map((model) => model.id)
+for (const site of Object.values(sites)) {
+  const available = new Set(await listModels(getGroqApiKey(site.id)))
 
-const missingModels = REQUIRED_MODELS.filter((m) => !availableModelIds.includes(m))
+  for (const model of REQUIRED_MODELS) {
+    if (!available.has(model)) problems.push(`${site.id}: \`${model}\` unavailable`)
+  }
+}
 
-if (missingModels.length > 0) {
-  // Send Discord alert, return 503 with error details
+if (problems.length > 0) {
+  // Send one Discord alert, return 503 with the details
 }
 ```
+
+`listModels` is a plain `fetch` to `https://api.groq.com/openai/v1/models`, with a timeout. One call didn't need an SDK.
 
 So we're only checking "are these models still listed?" — no inference, no extra cost.
 
@@ -115,24 +120,25 @@ await fetch(webhookUrl, {
     embeds: [
       {
         title: '🚨 LLM Health Check Failed',
-        description: 'One or more required models are unavailable on Groq.',
+        description: 'One or more sites cannot reach the models they need on Groq.',
         color: 0xff0000, // red
         timestamp: new Date().toISOString(),
         fields: [
-          { name: 'Missing Models', value: missingModels.join(', '), inline: false },
+          { name: 'Problems', value: problems.join('\n').slice(0, 1000), inline: false },
           {
             name: 'Action Required',
-            value: 'Check Groq status or swap to replacement models.',
+            value: 'Check Groq status, the site API keys, or swap to replacement models.',
             inline: false
           }
         ]
       }
     ]
-  })
+  }),
+  signal: AbortSignal.timeout(5_000)
 })
 ```
 
-Same pattern is used for API errors (e.g. bad key, timeout): one embed with title, description, and an "Action required" line. I don't await or retry the webhook; if Discord fails, we still return 503 and log. Alerting is best-effort so the health check itself stays simple.
+API errors (e.g. bad key, timeout) go into the same list of problems, so I get one message however many things are wrong. I wait for the webhook before responding, because a serverless function can be stopped as soon as it has answered. If Discord fails, we still return 503 and log. There's no retry, so the health check itself stays simple.
 
 ### 3. Vercel Cron
 
@@ -163,7 +169,7 @@ Callers (and future tooling) get a consistent JSON body.
 {
   "status": "error",
   "error": "Unauthorized",
-  "checkedAt": "2026-01-30T09:00:00.000Z"
+  "checkedAt": "2027-01-01T09:00:00.000Z"
 }
 ```
 
@@ -172,11 +178,13 @@ Callers (and future tooling) get a consistent JSON body.
 ```json
 {
   "status": "healthy",
-  "models": {
-    "llama-3.1-8b-instant": "available",
-    "meta-llama/llama-prompt-guard-2-86m": "available"
+  "sites": {
+    "deployandpray": {
+      "openai/gpt-oss-20b": "available",
+      "meta-llama/llama-prompt-guard-2-86m": "available"
+    }
   },
-  "checkedAt": "2026-01-30T09:00:00.000Z"
+  "checkedAt": "2027-01-01T09:00:00.000Z"
 }
 ```
 
@@ -185,12 +193,14 @@ Callers (and future tooling) get a consistent JSON body.
 ```json
 {
   "status": "unhealthy",
-  "error": "Models unavailable: llama-3.1-8b-instant",
-  "models": {
-    "llama-3.1-8b-instant": "unavailable",
-    "meta-llama/llama-prompt-guard-2-86m": "available"
+  "error": "deployandpray: `openai/gpt-oss-20b` unavailable",
+  "sites": {
+    "deployandpray": {
+      "openai/gpt-oss-20b": "unavailable",
+      "meta-llama/llama-prompt-guard-2-86m": "available"
+    }
   },
-  "checkedAt": "2026-01-30T09:00:00.000Z"
+  "checkedAt": "2027-01-01T09:00:00.000Z"
 }
 ```
 
@@ -199,14 +209,14 @@ That makes it easy to add an external uptime check later (e.g. "GET this URL and
 ## Cost
 
 - **Vercel** — Cron is included on the Hobby plan (one cron per day is enough for this).
-- **Groq** — `models.list()` doesn't use tokens.
+- **Groq** — listing models doesn't use tokens.
 - **Discord** — Webhooks are free.
 
 So the whole thing is freemium as intended.
 
 ## Testing the integration
 
-To confirm Discord receives alerts, I temporarily added a fake model ID to `REQUIRED_MODELS`, ran `vercel dev`, and did:
+To confirm Discord receives alerts, I temporarily added a fake model ID to `REQUIRED_MODELS`, started the API locally, and did:
 
 ```bash
 curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/health/llm
@@ -228,12 +238,20 @@ To set it up:
 
 Vercel Cron automatically includes the auth header when calling the endpoint, so no extra configuration is needed once the env var is set. This keeps the health check private — only Vercel Cron (or you with the secret) can trigger it.
 
+## What this check can't see
+
+The check asks one question: are my models still there? It doesn't ask whether the chat gives good answers, or how quickly.
+
+For that I have a script that asks the chat 30 real questions and checks the replies: facts that must appear, and jailbreak attempts that must be blocked. It uses tokens and takes a few minutes on the free tier, so I run it before a release, not every day.
+
+A health check tells you a dependency is up. Only using the product tells you it works.
+
 ## Wrapping up
 
 - **Single codebase** — health check lives next to the chat API in the same repo.
 - **Private endpoint** — `CRON_SECRET` ensures only Vercel Cron (or authorized callers) can trigger it.
-- **Lightweight check** — `models.list()` only; no inference, no token cost.
+- **Lightweight check** — it only lists models; no inference, no token cost.
 - **Clear signal** — one Discord message per failure with "what's wrong" and "what to do."
 - **Same platform** — Vercel cron + serverless function + env vars, no new vendors.
 
-If you're running a small API hub like this, a daily "are my LLMs still there?" check plus a Discord webhook is a simple way to get alerted before users do. Next improvements I'm considering: response-time checks (actual completion with a tiny prompt) and a simple status page that hits this endpoint—but for "is the provider and config still okay?", this is enough for now.
+If you're running a small API hub like this, a daily "are my LLMs still there?" check plus a Discord webhook is a simple way to get alerted before users do. A good next step would be a response-time check: one real question a day, with an alert when the answer is slow.
