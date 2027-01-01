@@ -60,7 +60,7 @@ The chat API depends on two Groq models:
 - **`openai/gpt-oss-20b`** — main chat model (it was `llama-3.1-8b-instant` when I first wrote this)
 - **`meta-llama/llama-prompt-guard-2-86m`** — prompt injection guard
 
-If either is unavailable (provider outage, model deprecated, quota/keys misconfigured), the chat breaks. I don't have a 24/7 ops team, so I wanted:
+Either can become unavailable (provider outage, model deprecated, quota/keys misconfigured). Without the chat model, the chat breaks. Without the guard, it keeps working but loses a layer of protection, which is harder to notice. I don't have a 24/7 ops team, so I wanted:
 
 1. **Proactive alerts** — know when something's wrong before users hit errors
 2. **Minimal cost** — ideally free
@@ -263,4 +263,4 @@ A health check tells you a dependency is up. Only using the product tells you it
 - **Clear signal** — one Discord message per failure with "what's wrong" and "what to do."
 - **Same platform** — Vercel cron + serverless function + env vars, no new vendors.
 
-If you're running a small API hub like this, a daily "are my LLMs still there?" check plus a Discord webhook is a simple way to get alerted before users do. The next improvement I'm considering is a response-time check: one real question a day, with an alert when the answer is slow. That would have caught my Redis problem.
+If you're running a small API hub like this, a daily "are my LLMs still there?" check plus a Discord webhook is a simple way to get alerted before users do. A good next step would be a response-time check: one real question a day, with an alert when the answer is slow. That would have caught my Redis problem.

@@ -119,8 +119,8 @@ export function createChatRoute(siteId: SiteId) {
       await checkPromptInjection(llm, message, requestId)
 
       // 3. Knowledge base (cached) + chat model
-      const kb = await getKnowledgeBase(site)
-      const response = await runChat(llm, { message, history, system: kb.content, chat: site.chat })
+      const system = await getKnowledgeBase(site)
+      const response = await runChat(llm, { message, history, system, chat: site.chat })
 
       // 4. Output guard: throws if the reply leaks the prompt
       checkOutputLeak(response.reply)
@@ -148,7 +148,7 @@ The real risks are:
 3. **Prompt Injection** - Users manipulating the AI to ignore instructions, say inappropriate things, or "roast" me instead of being helpful (yes, this is a real concern for a portfolio chatbot! :satisfied:)
 4. **Service Availability** - DDoS or spam making the service unusable for legitimate recruiters
 
-Since there's no database to SQL inject into, no user accounts to compromise, and no PII to leak, security focuses on **protecting the Groq API key**, **preventing quota abuse**, and **keeping the AI on-brand and professional**. Here's how:
+Since there's no database to SQL inject into, no user accounts to compromise, and no stored personal data to leak, security focuses on **protecting the Groq API key**, **preventing quota abuse**, and **keeping the AI on-brand and professional**. Here's how:
 
 #### 1. Rate Limiting at the Firewall
 
@@ -161,11 +161,11 @@ One rate-limit rule is included in Vercel's free plan, and one is all I need. Bl
 
 One catch: the firewall's 429 has no CORS headers, so the browser hides it from the page and `fetch` simply fails. The widget can't tell "too many requests" from "service down", so its general error message has to make sense for both.
 
-Above that sits Groq's own limit for the whole account. When that one is reached, the API answers with its own 429 right away.
+Above that sits Groq's own limit for the whole account. When that one is reached, the API answers with its own 429, unless the limit clears within a few seconds and one retry is enough.
 
 #### 2. CORS Protection
 
-Only whitelisted origins can access the API:
+Only allowed origins can call the API from a browser:
 
 ```typescript
 cors: {
@@ -217,7 +217,7 @@ A few tips from testing:
 
 - Test your prompts against common injection patterns **before** deploying
 - Layer your defenses—prompt rules are one layer, not the only one
-- Monitor logs for suspicious patterns (phrases like "ignore previous", "system prompt", "new instructions")
+- Log how often something gets blocked, but not what the visitor wrote
 - Consider adding a "Report Issue" feature so legitimate users can flag bad responses
 
 No system prompt is bulletproof, but explicit rules significantly reduce the attack surface.
@@ -253,7 +253,7 @@ Now every incoming message gets classified before reaching the main LLM. If Prom
 <aside class="callout callout-warning">
 <p class="callout-title">MY FIRST VERSION NEVER BLOCKED ANYTHING</p>
 
-It searched the guard's answer for the words "jailbreak" and "injection". On Groq, the model answers with a probability, like `0.9996`, so the check was always false. There was no error and nothing in the logs looked wrong. If you copied the earlier code from this post, please replace it.
+It searched the guard's answer for the words "jailbreak" and "injection". On Groq, the model answers with a probability, like `0.9996`, so the check was always false. Nothing failed, so I didn't notice. If you copied the earlier code from this post, please replace it.
 
 </aside>
 
@@ -291,7 +291,7 @@ If the output matches any of these patterns, the response gets replaced with a n
 
 Each layer catches different attack vectors, and none of them has to be perfect on its own.
 
-**Cost impact:** The guard model adds one extra API call per request. Prompt Guard 2 is tiny (86M params) and uses minimal tokens. In my tests, a blocked message came back in about 0.2 seconds, guard call included.
+**Cost impact:** The guard model adds one extra API call per request. Prompt Guard 2 is tiny (86M params) and uses minimal tokens. Running the API on my machine, a blocked message came back in about 0.2 seconds, guard call included.
 
 **Fail-open vs fail-closed:** I chose fail-open for the guard—if the Prompt Guard API call fails, the request proceeds to the main LLM. This prioritizes availability over security, which makes sense for a portfolio chatbot. For higher-stakes applications (banking, healthcare), you'd want fail-closed instead.
 
@@ -432,7 +432,7 @@ The tests are what I should have had from the start. The 30 questions run agains
 ### What Worked Well
 
 1. **Shared Service Architecture**: Separating concerns made development and deployment much simpler
-2. **Dedicated Guard Model**: Once I read its answer correctly, Prompt Guard 2 blocked every jailbreak in my test set—worth the extra API call
+2. **Dedicated Guard Model**: Once I read its answer correctly, Prompt Guard 2 blocked all eight direct jailbreak attempts in my tests, in three languages—worth the extra API call
 3. **Fewer Parts**: Without a database there's one less service to expire, slow down or explain in a privacy notice
 4. **Zod Validation**: Type-safe validation catches bad input early
 5. **Knowledge Base Caching**: Keeping it for an hour reduces fetches while keeping content reasonably fresh
