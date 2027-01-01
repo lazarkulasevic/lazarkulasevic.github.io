@@ -20,6 +20,13 @@ const log = ref(null)
 const field = ref(null)
 
 marked.setOptions({ breaks: true, gfm: true })
+// A model reply may only link to web pages and email: no javascript: links, no remote images.
+marked.use({
+  walkTokens(token) {
+    if (token.type === 'link' && !/^(https?:|mailto:|\/|#)/i.test(token.href)) token.href = '#ask'
+  },
+  renderer: { image: ({ text }) => text }
+})
 
 // Escape raw HTML before markdown parsing, so model output can never inject markup.
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -101,6 +108,15 @@ onMounted(() => {
     <div v-if="!messages.length" class="chips" role="group" aria-label="Example questions">
       <button v-for="s in suggestions" :key="s" type="button" class="chip-btn" @click="ask(s)">{{ s }}</button>
     </div>
+
+    <details class="privacy">
+      <summary>What happens to your question</summary>
+      <p>
+        Your question and the last few messages go to my API on Vercel, then to Groq, which runs the AI model. I don't
+        store or log what you write. Vercel counts requests per IP address to prevent abuse. Please don't share personal
+        details.
+      </p>
+    </details>
   </div>
 </template>
 
@@ -218,5 +234,22 @@ onMounted(() => {
 .chip-btn:hover {
   border-color: var(--green);
   color: var(--text);
+}
+.privacy {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.privacy summary {
+  width: fit-content;
+  padding: 12px 0;
+  cursor: pointer;
+}
+.privacy summary:hover {
+  color: var(--text);
+}
+.privacy p {
+  max-width: 70ch;
+  margin: 0;
 }
 </style>
