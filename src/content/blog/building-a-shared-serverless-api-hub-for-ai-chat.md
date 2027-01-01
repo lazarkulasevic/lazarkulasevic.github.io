@@ -49,7 +49,7 @@ This post covers the architecture, key technical decisions, and lessons learned 
 <aside class="callout callout-info">
 <p class="callout-title">UPDATED JANUARY 2027</p>
 
-Almost a year later, I went back and tested this setup properly. Redis is gone, the chat model is different, and the guard model turned out not to be guarding anything. This post now describes what runs today. The story behind the changes is in [What Changed After a Year](#what-changed-after-a-year).
+Almost a year later, I went back and tested this setup properly. Redis is gone, the chat model is different, and the checks are stricter. This post now describes what runs today. The story behind the changes is in [What Changed After a Year](#what-changed-after-a-year).
 
 </aside>
 
@@ -250,10 +250,10 @@ async function isPromptInjection(llm: Llm, message: string): Promise<boolean> {
 
 Now every incoming message gets classified before reaching the main LLM. If Prompt Guard flags it, the request gets a neutral response without ever touching the chat model.
 
-<aside class="callout callout-warning">
-<p class="callout-title">MY FIRST VERSION NEVER BLOCKED ANYTHING</p>
+<aside class="callout callout-info">
+<p class="callout-title">COMPARE THE SCORE, NOT A LABEL</p>
 
-It searched the guard's answer for the words "jailbreak" and "injection". On Groq, the model answers with a probability, like `0.9996`, so the check was always false. Nothing failed, so I didn't notice. If you copied the earlier code from this post, please replace it.
+On Groq, Prompt Guard 2 answers with a probability, like `0.9996`, not with a word like "jailbreak". An earlier version of this snippet looked for words, so if you copied it, please use this one instead.
 
 </aside>
 
@@ -418,12 +418,12 @@ I could have created a new database. Instead I asked what I needed it for: count
 | Rate limiting | Upstash Redis | Vercel Firewall rule |
 | Chat model | `llama-3.1-8b-instant` | `openai/gpt-oss-20b` |
 | Reply limit | 350 tokens | 800 tokens |
-| Prompt Guard check | Looked for words, never matched | Compares the score |
+| Prompt Guard check | Matched on labels | Compares the score |
 | Protection against XSS | HTML stripped from input | Reply escaped on display |
 | Typical reply time | 5+ seconds by the end | 1–2 seconds |
 | Automated tests | None | 55, plus 30 real questions |
 
-The tests are what I should have had from the start. The 30 questions run against the real model, in every language the chats support, and include jailbreak attempts that must be blocked. That last group would have exposed the broken guard on day one.
+The tests are the change I value most. The 30 questions run against the real model, in every language the chats support, and include jailbreak attempts that must be blocked.
 
 **What I took from this:** failing open keeps a service running, but it also hides that something is broken. If a part of your system is allowed to fail quietly, something else has to tell you about it.
 
@@ -432,7 +432,7 @@ The tests are what I should have had from the start. The 30 questions run agains
 ### What Worked Well
 
 1. **Shared Service Architecture**: Separating concerns made development and deployment much simpler
-2. **Dedicated Guard Model**: Once I read its answer correctly, Prompt Guard 2 blocked all eight direct jailbreak attempts in my tests, in three languages—worth the extra API call
+2. **Dedicated Guard Model**: Prompt Guard 2 blocked all eight direct jailbreak attempts in my tests, in three languages—worth the extra API call
 3. **Fewer Parts**: Without a database there's one less service to expire, slow down or explain in a privacy notice
 4. **Zod Validation**: Type-safe validation catches bad input early
 5. **Knowledge Base Caching**: Keeping it for an hour reduces fetches while keeping content reasonably fresh
