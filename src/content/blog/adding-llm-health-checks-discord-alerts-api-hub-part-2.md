@@ -49,7 +49,7 @@ This post covers that implementation: a daily LLM health check with Discord aler
 <aside class="callout callout-info">
 <p class="callout-title">UPDATED JANUARY 2027</p>
 
-The chat model is now `openai/gpt-oss-20b`, and the check runs once for every site the hub serves. I also added a section on [what this check can't see](#what-this-check-cant-see), because I found that out the hard way.
+The chat model is now `openai/gpt-oss-20b`, and the check runs once for every site the hub serves. I also added a section on [what this check can't see](#what-this-check-cant-see).
 
 </aside>
 
@@ -247,7 +247,7 @@ Vercel Cron automatically includes the auth header when calling the endpoint, so
 
 ## What this check can't see
 
-A year later, the chat had two problems this check could never report. Each reply took more than five seconds, because the rate limiter was waiting for a database that no longer existed. And the injection guard let everything through, because I was reading its answer wrong. ([Part 1](/blog/building-a-shared-serverless-api-hub-for-ai-chat#what-changed-after-a-year) has the details.)
+A year later, the chat had a problem this check could never report. Each reply took more than five seconds, because the rate limiter was waiting for a database that no longer existed. ([Part 1](/blog/building-a-shared-serverless-api-hub-for-ai-chat#what-changed-after-a-year) has the details.)
 
 The check asks one question: are my models still there? It doesn't ask whether the chat works.
 
